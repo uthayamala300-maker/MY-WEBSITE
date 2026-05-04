@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For My Dearest Partner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@400;700&display=swap');
+
+        :root {
+            --primary-pink: #ff69b4;
+            --deep-purple: #2c003e;
+            --accent-glow: #d63384;
+        }
+
+        body {
+            background-color: #05010a;
+            background-image: radial-gradient(circle at 50% 50%, #11061f 0%, #000000 100%);
+            color: white;
+            font-family: 'Nunito', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            cursor: none; 
+        }
+
+        /* Custom Cursor */
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 10000;
+            pointer-events: none;
+            transition: transform 0.1s ease-out;
+        }
+        .cursor-dot { 
+            width: 10px; 
+            height: 10px; 
+            background-color: white;
+            box-shadow: 0 0 10px var(--primary-pink);
+        }
+        .cursor-outline {
+            width: 40px; height: 40px;
+            border: 2px solid var(--primary-pink);
+            box-shadow: 0 0 15px rgba(255, 105, 180, 0.5);
+        }
+
+        h1, h2, .romantic-font { font-family: 'Dancing Script', cursive; }
+
+        #particle-canvas {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+
+        /* Video Background Styling */
+        .header-video-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+        }
+        .header-video-container video {
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            object-fit: cover;
+            opacity: 0.4; 
+        }
+
+        /* Timeline Styles */
+        .timeline-container {
+            position: relative;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 0;
+        }
+
+        .timeline-line {
+            position: absolute;
+            left: 50%; top: 0; bottom: 0;
+            width: 4px;
+            background: linear-gradient(to bottom, transparent, var(--primary-pink), var(--accent-glow), transparent);
+            box-shadow: 0 0 15px var(--primary-pink);
+            transform: translateX(-50%);
+            z-index: 1;
+        }
+
+        .poem-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 80px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .poem-card-wrapper {
+            width: 45%;
+            perspective: 1000px;
+        }
+
+        .poem-card {
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 105, 180, 0.15);
+            border-radius: 20px;
+            overflow: hidden;
+            opacity: 0;
+            transform-style: preserve-3d;
+        }
+
+        .poem-card:hover {
+            transform: translateY(-15px) scale(1.03) rotateX(5deg) rotateY(2deg) !important;
+            border-color: var(--primary-pink);
+            box-shadow: 0 20px 40px rgba(255, 105, 180, 0.4);
+            z-index: 50;
+        }
+
+        .poem-card img {
+            transition: transform 0.8s ease;
+        }
+
+        .poem-card:hover img {
+            transform: scale(1.1);
+        }
+
+        .poem-row.left { justify-content: flex-start; }
+        .poem-row.right { justify-content: flex-end; }
+        .poem-row.left .poem-card { transform: translateX(-80px); }
+        .poem-row.right .poem-card { transform: translateX(80px); }
+
+        .poem-row.visible .poem-card {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .node-dot {
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 22px; height: 22px;
+            background: white;
+            border: 4px solid var(--primary-pink);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 20px var(--primary-pink);
+            z-index: 3;
+        }
+
+        .poem-row.visible .node-dot { transform: translate(-50%, -50%) scale(1); }
+
+        .rabbit-img { animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+
+        .glow-btn {
+            background: linear-gradient(45deg, #ff3399, #be29ec);
+            box-shadow: 0 0 20px rgba(255, 51, 153, 0.6);
+        }
+
+        @media (max-width: 768px) {
+            body { cursor: auto; }
+            .cursor-dot, .cursor-outline { display: none; }
+            .timeline-line { left: 30px; }
+            .node-dot { left: 30px; }
+            .poem-card-wrapper { width: calc(100% - 70px); margin-left: 70px !important; }
+            .poem-row.left, .poem-row.right { justify-content: flex-start; }
+            .poem-row.left .poem-card, .poem-row.right .poem-card { transform: translateX(30px); }
+        }
+
+        /* Improved No Button Style for Realistic Running */
+        #no-btn { 
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); 
+            touch-action: none; 
+            position: relative;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+    <canvas id="particle-canvas"></canvas>
+
+    <header class="relative min-h-screen flex flex-col items-center justify-center text-center px-4 z-10">
+        <!-- VIDEO BACKGROUND START -->
+        <div class="header-video-container">
+            <video autoplay muted loop playsinline>
+                <!-- REPLACE THE SRC BELOW WITH YOUR 8s VIDEO LINK -->
+                <source src="https://assets.mixkit.co/videos/preview/mixkit-slow-motion-of-a-pink-smoke-cloud-on-a-black-background-34674-large.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+        <!-- VIDEO BACKGROUND END -->
+
+        <div class="mb-6 animate-pulse">
+            <i class="fas fa-heart text-5xl md:text-6xl text-pink-500"></i>
+        </div>
+        <h1 class="text-5xl md:text-8xl text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 mb-4 drop-shadow-lg">
+            Hello, Partner
+        </h1>
+        <h1 class="text-5xl md:text-8xl text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 mb-4 drop-shadow-lg">
+            Sorry for the late birthday wishes
+        </h1>
+        <h1 class="text-5xl md:text-8xl text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 mb-4 drop-shadow-lg">
+            This is my small gift from me
+        </h1>
+        <p class="text-lg md:text-2xl text-gray-300 max-w-2xl romantic-font mt-4">
+            Our journey, woven into 24 pieces of art... <br>
+            Every poem is a heartbeat connected to mine.
+        </p>
+        <div class="mt-16">
+            <p class="text-xs uppercase tracking-widest text-pink-300 mb-2 opacity-70">Scroll the Path of Love</p>
+            <i class="fas fa-chevron-down text-pink-400 animate-bounce text-2xl"></i>
+        </div>
+    </header>
+
+    <section class="container mx-auto px-4 py-24 relative z-10">
+        <h2 class="text-3xl md:text-5xl text-center mb-24 text-pink-200">24 Treasures from my Partner</h2>
+        
+        <div class="timeline-container">
+            <div class="timeline-line"></div>
+            
+            <div id="timeline-grid"></div>
+        </div>
+    </section>
+
+    <!-- HIDDEN REPOSITORY OF YOUR 24 IMAGES -->
+    <div id="image-repository" style="display: none;">
+        <!-- Add Poem Image 1 Below -->
+        <img id="img-1" src="renu/1.jpg" alt="Poem 1">
+        <!-- Add Poem Image 2 Below -->
+        <img id="img-2" src="renu/2.jpg" alt="Poem 2">
+        <!-- Add Poem Image 3 Below -->
+        <img id="img-3" src="renu/3.jpg" alt="Poem 3">
+        <!-- Add Poem Image 4 Below -->
+        <img id="img-4" src="renu/4.jpg" alt="Poem 4">
+        <!-- Add Poem Image 5 Below -->
+        <img id="img-5" src="renu/5.jpg" alt="Poem 5">
+        <!-- Add Poem Image 6 Below -->
+        <img id="img-6" src="renu/6.jpg" alt="Poem 6">
+        <!-- Add Poem Image 7 Below -->
+        <img id="img-7" src="renu/7.jpg" alt="Poem 7">
+        <!-- Add Poem Image 8 Below -->
+        <img id="img-8" src="renu/8.jpg" alt="Poem 8">
+        <!-- Add Poem Image 9 Below -->
+        <img id="img-9" src="renu/9.jpg" alt="Poem 9">
+        <!-- Add Poem Image 10 Below -->
+        <img id="img-10" src="renu/10.jpg" alt="Poem 10">
+        <!-- Add Poem Image 11 Below -->
+        <img id="img-11" src="renu/11.jpg" alt="Poem 11">
+        <!-- Add Poem Image 12 Below -->
+        <img id="img-12" src="renu/12.jpg" alt="Poem 12">
+        <!-- Add Poem Image 13 Below -->
+        <img id="img-13" src="renu/13.jpg" alt="Poem 13">
+        <!-- Add Poem Image 14 Below -->
+        <img id="img-14" src="renu/14.jpg" alt="Poem 14">
+        <!-- Add Poem Image 15 Below -->
+        <img id="img-15" src="renu/15.jpg" alt="Poem 15">
+        <!-- Add Poem Image 16 Below -->
+        <img id="img-16" src="renu/16.jpg" alt="Poem 16">
+        <!-- Add Poem Image 17 Below -->
+        <img id="img-17" src="renu/17.jpg" alt="Poem 17">
+        <!-- Add Poem Image 18 Below -->
+        <img id="img-18" src="renu/18.jpg" alt="Poem 18">
+        <!-- Add Poem Image 19 Below -->
+        <img id="img-19" src="renu/19.jpg" alt="Poem 19">
+        <!-- Add Poem Image 20 Below -->
+        <img id="img-20" src="renu/20.jpg" alt="Poem 20">
+        <!-- Add Poem Image 21 Below -->
+        <img id="img-21" src="renu/21.jpg" alt="Poem 21">
+        <!-- Add Poem Image 22 Below -->
+        <img id="img-22" src="renu/22.jpg" alt="Poem 22">
+        <!-- Add Poem Image 23 Below -->
+        <img id="img-23" src="renu/23.jpg" alt="Poem 23">
+        <!-- Add Poem Image 24 Below -->
+        <img id="img-24" src="renu/24.jpg" alt="Poem 24">
+    </div>
+
+    <section class="min-h-screen flex flex-col items-center justify-center text-center px-6 py-20 relative z-10">
+        <div class="relative w-48 h-48 md:w-80 md:h-80 mb-8 rounded-full overflow-hidden border-4 border-pink-500 shadow-[0_0_50px_rgba(255,105,180,0.5)] rabbit-img bg-white">
+            <img src="renu/OIF.webp" alt="Partner" class="w-full h-full object-cover">
+        </div>
+        <h2 class="text-4xl md:text-7xl mb-6 text-pink-400 romantic-font">My Dearest Partner...</h2>
+        <p class="text-base md:text-2xl text-gray-200 max-w-2xl mb-10 leading-relaxed italic">
+            "That is your funny and realstic coreter. Every single one your poem is a reason why I never want to let go."
+        </p>
+        <div class="bg-purple-900/30 p-8 md:p-12 rounded-3xl backdrop-blur-md border border-pink-500/30 w-full max-w-xl mx-auto relative">
+            <h3 class="text-2xl md:text-4xl mb-10 font-bold text-white leading-tight">Will you be my Partner?</h3>
+            <div class="flex flex-col md:flex-row justify-center gap-6 items-center min-h-[120px]">
+                <button onclick="celebrate()" class="glow-btn px-12 py-5 rounded-full text-xl font-bold text-white z-10 w-full md:w-auto">YES, I Will! ❤️</button>
+                <button id="no-btn" class="bg-gray-800/80 border border-gray-600 px-10 py-4 rounded-full text-lg font-bold text-gray-400 z-10">No 💔</button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        let mouseX = -100, mouseY = -100;
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX; mouseY = e.clientY;
+            if (window.innerWidth > 768) {
+                cursorDot.style.left = `${mouseX}px`; cursorDot.style.top = `${mouseY}px`;
+                cursorOutline.style.left = `${mouseX}px`; cursorOutline.style.top = `${mouseY}px`;
+            }
+        });
+
+        /* --- 1. Generate Timeline --- */
+        const grid = document.getElementById('timeline-grid');
+        for (let i = 1; i <= 24; i++) {
+            const side = i % 2 === 0 ? 'right' : 'left';
+            const row = document.createElement('div');
+            const imgPath = document.getElementById(`img-${i}`).src;
+            row.className = `poem-row ${side}`;
+            row.innerHTML = `
+                <div class="node-dot"></div>
+                <div class="poem-card-wrapper">
+                    <div class="poem-card">
+                        <div class="aspect-[3/4] relative">
+                            <img src="${imgPath}" class="w-full h-full object-cover opacity-90" alt="Poem ${i}">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60"></div>
+                            <div class="absolute bottom-0 left-0 p-6">
+                                <span class="text-pink-400 text-xs font-bold tracking-widest uppercase">Memory #${i}</span>
+                                <h3 class="text-xl md:text-2xl font-bold text-white romantic-font">Poem for You</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(row);
+        }
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+        }, { threshold: 0.2 });
+        document.querySelectorAll('.poem-row').forEach(row => observer.observe(row));
+
+        /* --- 2. Particle Engine --- */
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const colors = ['#ff69b4', '#be29ec', '#ffffff', '#ff1493'];
+
+        class Particle {
+            constructor() { this.init(); }
+            init() {
+                this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height;
+                this.radius = Math.random() * 2 + 1;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.vx = (Math.random() - 0.5) * 2; this.vy = (Math.random() - 0.5) * 2;
+                this.friction = 0.98;
+            }
+            update() {
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+                let dx = mouseX - this.x; let dy = mouseY - this.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 150) {
+                    let force = (150 - dist) / 150;
+                    let angle = Math.atan2(dy, dx);
+                    this.vx -= Math.cos(angle) * force * 3; this.vy -= Math.sin(angle) * force * 3;
+                }
+                this.vx *= this.friction; this.vy *= this.friction;
+                this.x += this.vx; this.y += this.vy;
+                this.draw();
+            }
+            draw() {
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color; ctx.fill();
+            }
+        }
+
+        function resize() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            particles = [];
+            const count = Math.min((canvas.width * canvas.height) / 8000, 150);
+            for (let i = 0; i < count; i++) particles.push(new Particle());
+        }
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => p.update());
+            requestAnimationFrame(animate);
+        }
+        window.addEventListener('resize', resize);
+        resize(); animate();
+
+        /* --- 3. Improved Realistic Running Button Interaction & Firecrackers --- */
+        const noBtn = document.getElementById('no-btn');
+        function moveButton() {
+            // Calculate a random position that keeps the button fully on screen
+            // Added padding so it doesn't get stuck to edges
+            const padding = 20;
+            const maxX = window.innerWidth - noBtn.offsetWidth - padding;
+            const maxY = window.innerHeight - noBtn.offsetHeight - padding;
+            
+            const x = Math.max(padding, Math.random() * maxX);
+            const y = Math.max(padding, Math.random() * maxY);
+            
+            noBtn.style.position = 'fixed'; 
+            noBtn.style.left = `${x}px`; 
+            noBtn.style.top = `${y}px`;
+            noBtn.style.margin = '0'; // Remove layout interference
+        }
+
+        // Trigger on both mouse enter and touch for "realistic" evasion
+        noBtn.addEventListener('mouseenter', moveButton);
+        noBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Prevent accidental clicking on mobile
+            moveButton();
+        });
+
+        function celebrate() {
+            document.querySelector('.glow-btn').innerHTML = "Thank you partner I knew! 💖";
+            noBtn.style.display = 'none';
+
+            // Firecrackers Animation
+            const duration = 5 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 10005 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                const particleCount = 50 * (timeLeft / duration);
+                
+                // Hearts and Sparkles from left and right
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+                    colors: ['#ff0000', '#ff69b4', '#ffffff'],
+                    shapes: ['circle', 'square'] 
+                }));
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+                    colors: ['#ff0000', '#ff69b4', '#ffffff'],
+                    shapes: ['circle', 'square']
+                }));
+            }, 250);
+        }
+    </script>
+</body>
+</html>

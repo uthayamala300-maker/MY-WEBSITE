@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hand Gesture Particle Lab</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: sans-serif; }
+        canvas { display: block; }
+        #info {
+            position: absolute; top: 10px; left: 10px; color: white;
+            background: rgba(0,0,0,0.5); padding: 10px; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <b>Controls:</b><br>
+        Move hand: Move particles<br>
+        Pinch (Thumb+Index): Change Color/Size<br>
+        Open Palm: Switch Template
+    </div>
+
+<script>
+let particles = [];
+let handX = 0, handY = 0, pinchDist = 0;
+let currentMode = 'stars';
+const modes = ['stars', 'hearts', 'flowers', 'saturn', 'fireworks'];
+let modeIndex = 0;
+let lastSwitchTime = 0;
+
+function setup() {
+    createCanvas(windowWidth, windowHeight);
+    for (let i = 0; i < 200; i++) particles.push(new Particle());
+}
+
+function draw() {
+    background(0, 50); // Motion blur effect
+    
+    particles.forEach(p => {
+        p.update();
+        p.show();
+    });
+}
+
+class Particle {
+    constructor() {
+        this.reset();
+    }
+
+    reset() {
+        this.pos = createVector(handX, handY);
+        this.vel = p5.Vector.random2D().mult(random(1, 5));
+        this.acc = createVector(0, 0);
+        this.life = 255;
+        this.color = color(random(100, 255), random(100, 255), 255);
+        this.size = random(2, 8);
+    }
+
+    update() {
+        this.pos.add(this.vel);
+        this.life -= 2;
+        if (this.life <= 0) this.reset();
+        
+        // Expansion based on hand "pinch" distance
+        this.size = map(pinchDist, 0, 200, 2, 20);
+    }
+
+    show() {
+        noStroke();
+        fill(this.color.levels[0], this.color.levels[1], this.color.levels[2], this.life);
+        
+        push();
+        translate(this.pos.x, this.pos.y);
+        
+        if (currentMode === 'hearts') {
+            beginShape();
+            vertex(0, 0);
+            bezierVertex(-this.size, -this.size, -this.size*2, this.size/3, 0, this.size);
+            bezierVertex(this.size*2, this.size/3, this.size, -this.size, 0, 0);
+            endShape();
+        } else if (currentMode === 'flowers') {
+            for (let i = 0; i < 5; i++) {
+                rotate(TWO_PI / 5);
+                ellipse(this.size/2, 0, this.size, this.size/2);
+            }
+        } else if (currentMode === 'saturn') {
+            ellipse(0, 0, this.size);
+            noFill(); stroke(255, this.life);
+            arc(0, 0, this.size*2, this.size/2, 0, PI);
+        } else {
+            ellipse(0, 0, this.size);
+        }
+        pop();
+    }
+}
+
+// MediaPipe Hand Tracking Setup
+const hands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+hands.onResults(onResults);
+
+function onResults(results) {
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const landmarks = results.multiHandLandmarks[0];
+        
+        // Target index finger tip
+        handX = (1 - landmarks[8].x) * width;
+        handY = landmarks[8].y * height;
+        
+        // Calculate pinch distance (Thumb tip to Index tip)
+        let dx = landmarks[4].x - landmarks[8].x;
+        let dy = landmarks[4].y - landmarks[8].y;
+        pinchDist = Math.sqrt(dx*dx + dy*dy) * 1000;
+
+        // Switch modes if palm is flat (detecting distance between wrist and middle finger)
+        let openDist = Math.abs(landmarks[0].y - landmarks[12].y);
+        if (openDist > 0.4 && millis() - lastSwitchTime > 1000) {
+            modeIndex = (modeIndex + 1) % modes.length;
+            currentMode = modes[modeIndex];
+            lastSwitchTime = millis();
+        }
+    }
+}
+
+const camera = new Camera(document.createElement('video'), {
+    onFrame: async () => { await hands.send({image: camera.h}); },
+    width: 1280, height: 720
+});
+camera.start();
+
+function windowResized() { resizeCanvas(windowWidth, windowHeight); }
+</script>
+</body>
+</html>
